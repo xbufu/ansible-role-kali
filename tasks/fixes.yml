@@ -68,6 +68,29 @@
         mode: '0644'
       loop: '{{ kali_users }}'
 
+    # xfce4-screensaver locks on idle on its own, independent of the power manager above.
+    - name: Disable the idle screensaver and lock
+      ansible.builtin.copy:
+        dest: "{{ ansible_facts['getent_passwd'][item][4] }}/{{ kali_xfconf_dir }}/xfce4-screensaver.xml"
+        owner: '{{ item }}'
+        group: "{{ ansible_facts['getent_passwd'][item][2] }}"
+        content: |
+          <?xml version="1.0" encoding="UTF-8"?>
+
+          <channel name="xfce4-screensaver" version="1.0">
+            <property name="saver" type="empty">
+              <property name="enabled" type="bool" value="false"/>
+              <property name="idle-activation" type="empty">
+                <property name="enabled" type="bool" value="false"/>
+              </property>
+            </property>
+            <property name="lock" type="empty">
+              <property name="enabled" type="bool" value="false"/>
+            </property>
+          </channel>
+        mode: '0644'
+      loop: '{{ kali_users }}'
+
     # Matches the usual host state, so a VMware focus change does not toggle Num Lock.
     - name: Turn Num Lock on in the XFCE session
       ansible.builtin.copy:
