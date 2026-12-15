@@ -1,13 +1,35 @@
 ---
 # Proxmox reports as kvm. Only runs inside a VM, see tasks/main.yml.
-- name: Install QEMU guest tools
-  ansible.builtin.apt:
-    name:
-      - qemu-guest-agent
-      - spice-vdagent
-    state: present
-    update_cache: true
+- name: Configure QEMU guest
   when: ansible_facts['virtualization_type'] == "kvm"
+  block:
+    - name: Install QEMU guest tools
+      ansible.builtin.apt:
+        name:
+          - qemu-guest-agent
+          - spice-vdagent
+        state: present
+        update_cache: true
+
+    # SPICE reports the new window size as the preferred mode, but XFCE does not apply it.
+    # A DRM change event (window resize) applies the preferred mode on every connected output.
+    - name: Install the display resize script
+      ansible.builtin.copy:
+        dest: /usr/local/bin/x-resize
+        mode: '0755'
+        content: |
+          #!/bin/sh
+          # Called by udev on a DRM change (SPICE window resize). LightDM's X auth file is root-only.
+          export DISPLAY=:0 XAUTHORITY=/var/run/lightdm/root/:0
+          [ -r "$XAUTHORITY" ] || exit 0
+          for o in $(xrandr | awk '/ connected/{print $1}'); do xrandr --output "$o" --auto; done
+
+    - name: Run the resize script on DRM change events
+      ansible.builtin.copy:
+        dest: /etc/udev/rules.d/50-x-resize.rules
+        mode: '0644'
+        content: |
+          ACTION=="change", KERNEL=="card[0-9]*", SUBSYSTEM=="drm", RUN+="/usr/local/bin/x-resize"
 
 - name: Configure VMware guest
   when: ansible_facts['virtualization_type'] == "VMware"
