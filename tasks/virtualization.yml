@@ -31,6 +31,22 @@
         content: |
           ACTION=="change", KERNEL=="card[0-9]*", SUBSYSTEM=="drm", RUN+="/usr/local/bin/x-resize"
 
+    - name: Create shared folder mount point
+      ansible.builtin.file:
+        path: /mnt/share
+        state: directory
+        mode: '0755'
+
+    # virtiofs share with tag "vmshare" (libvirt template playbook in the ansible repo).
+    # present: fstab only. nofail keeps boot working on a VM without the share.
+    - name: Mount the libvirt shared folder at boot
+      ansible.posix.mount:
+        src: vmshare
+        path: /mnt/share
+        fstype: virtiofs
+        opts: defaults,nofail
+        state: present
+
 - name: Configure VMware guest
   when: ansible_facts['virtualization_type'] == "VMware"
   block:
