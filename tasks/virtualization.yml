@@ -47,6 +47,20 @@
         opts: defaults,nofail
         state: present
 
+    - name: Read user accounts
+      ansible.builtin.getent:
+        database: passwd
+
+    - name: Link the shared folder into the home folders
+      ansible.builtin.file:
+        src: /mnt/share
+        path: "{{ ansible_facts['getent_passwd'][item][4] }}/share"
+        state: link
+        owner: "{{ item }}"
+        group: "{{ ansible_facts['getent_passwd'][item][2] }}"
+        follow: false
+      loop: "{{ kali_users }}"
+
 - name: Configure VMware guest
   when: ansible_facts['virtualization_type'] == "VMware"
   block:
