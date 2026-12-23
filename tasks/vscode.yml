@@ -1,0 +1,16 @@
+---
+# VS Code is a Microsoft vendor .deb, not in Kali's apt repositories: download, install, remove.
+- name: Download the Visual Studio Code package
+  ansible.builtin.get_url:
+    url: https://update.code.visualstudio.com/latest/linux-deb-x64/stable
+    dest: /tmp/code_latest_amd64.deb
+    mode: "0644"
+
+- name: Install the Visual Studio Code package
+  ansible.builtin.apt:
+    deb: /tmp/code_latest_amd64.deb
+
+- name: Remove the downloaded Visual Studio Code package
+  ansible.builtin.file:
+    path: /tmp/code_latest_amd64.deb
+    state: absent

@@ -6,6 +6,9 @@
 - name: Install packages
   ansible.builtin.include_tasks: packages.yml
 
+- name: Install Visual Studio Code
+  ansible.builtin.include_tasks: vscode.yml
+
 - name: Install guest tools
   ansible.builtin.include_tasks: virtualization.yml
   when:
