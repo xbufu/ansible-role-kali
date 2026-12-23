@@ -19,17 +19,19 @@
         mode: '0755'
         content: |
           #!/bin/sh
-          # Called by udev on a DRM change (SPICE window resize). LightDM's X auth file is root-only.
+          # Started on a DRM change (SPICE window resize) through systemd-run: systemd-udevd's
+          # private mount namespace hides /tmp/.X11-unix. LightDM's X auth file is root-only.
           export DISPLAY=:0 XAUTHORITY=/var/run/lightdm/root/:0
           [ -r "$XAUTHORITY" ] || exit 0
           for o in $(xrandr | awk '/ connected/{print $1}'); do xrandr --output "$o" --auto; done
 
+    # The udev worker cannot reach the X socket, so systemd runs the script in the host namespace.
     - name: Run the resize script on DRM change events
       ansible.builtin.copy:
         dest: /etc/udev/rules.d/50-x-resize.rules
         mode: '0644'
         content: |
-          ACTION=="change", KERNEL=="card[0-9]*", SUBSYSTEM=="drm", RUN+="/usr/local/bin/x-resize"
+          ACTION=="change", KERNEL=="card[0-9]*", SUBSYSTEM=="drm", RUN+="/usr/bin/systemd-run --no-block --collect --quiet --unit=x-resize /usr/local/bin/x-resize"
 
     - name: Create shared folder mount point
       ansible.builtin.file:
